@@ -21,6 +21,15 @@ export interface RuleCheck {
   sourceUrl: string;
 }
 
+export interface RuleVerification {
+  ruleId: string; // deposit-cap | fee-cap | pet-cap | late-fee | rent-notice | rent-cap | flood-2027
+  rule: string;
+  status: "matches" | "changed" | "unverified";
+  officialText: string;
+  sourceUrl: string;
+  note: string;
+}
+
 export interface Registration {
   propertyName: string;
   address: string;
@@ -62,5 +71,6 @@ export type InvestigationEvent =
   | { type: "sources"; sources: WebSource[] }
   | { type: "report"; report: unknown }
   | { type: "brief"; content: string; sources: WebSource[] }
+  | { type: "verification"; items: RuleVerification[] }
   | { type: "error"; message: string }
   | { type: "done" };

@@ -1,6 +1,7 @@
 import { explainError, investigate, writeReport } from "@/lib/agent";
 import { lookupCityRecords } from "@/lib/city";
 import { runRuleChecks } from "@/lib/rules";
+import { verifyRules } from "@/lib/verify";
 import { tavilyResearch, tavilySearch } from "@/lib/tavily";
 import type { InvestigationEvent, LeaseInput, WebSource } from "@/lib/types";
 
@@ -45,6 +46,13 @@ export async function POST(req: Request) {
         emit({ type: "rules", checks });
         const flagged = checks.filter((c) => c.status === "violation" || c.status === "warning").length;
         emit({ type: "step", id: "rules", label: "Checking lease terms against Seattle & WA law", state: "done", detail: flagged ? `${flagged} issue(s) flagged` : "No issues flagged" });
+
+        // 1b. Legal freshness check: Tavily pulls current official rule text, Claude compares it
+        // to the encoded rules. Runs in parallel with everything below.
+        const verifyP = verifyRules(emit).then((items) => {
+          emit({ type: "verification", items });
+          return items;
+        });
 
         // 2. City records
         emit({ type: "step", id: "records", label: "Searching City of Seattle records (rental registration, code complaints)", state: "running" });
@@ -128,7 +136,14 @@ export async function POST(req: Request) {
         // 5. Report
         emit({ type: "step", id: "report", label: "Claude is writing your evidence-backed report", state: "running" });
         // Don't block the report on Tavily Research; the brief streams into its own card.
-        const report = await writeReport(input, checks, records, allSources, notes);
+        const verification = await verifyP;
+        const notVerified = verification.filter((v) => v.status !== "matches");
+        const verifyNotes = notVerified.length
+          ? `\n\nRegulatory verification against live official sources: these encoded rules were NOT confirmed (${notVerified
+              .map((v) => `${v.rule}: ${v.status}${v.note ? ` - ${v.note}` : ""}`)
+              .join("; ")}). Findings that depend on them must be labeled needs_verification, not verified.`
+          : "\n\nRegulatory verification: all encoded rules matched current official sources.";
+        const report = await writeReport(input, checks, records, allSources, notes + verifyNotes);
         emit({ type: "report", report });
         emit({ type: "step", id: "report", label: "Claude is writing your evidence-backed report", state: "done" });
         await researchP; // let the brief finish (bounded by its own deadline) before closing the stream

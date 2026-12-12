@@ -71,4 +71,5 @@ Manual end-to-end with the demo presets; curl smoke test above; `npx tsc --noEmi
 - [x] Demo backup: `/?replay` plays back `public/demo/capitol-hill.ndjson` (a recorded real run, labeled in the UI). Re-record with the script in docs if the output changes.
 - [x] `npm run build` passes; keys verified absent from `.next/static`.
 - [x] Demo runbook: `docs/DEMO.md`
+- [x] Regulatory verification (`src/lib/verify.ts`): Tavily Extract (seattle.gov move-in costs, Renting in Seattle, RCW 59.18.060) + Search (commerce.wa.gov rent cap, leg.wa.gov) → Claude structured compare → `verification` event. Runs in parallel; awaited before the report so that unconfirmed rules force needs_verification. "matches" is downgraded to "unverified" if the cited URL wasn't returned by Tavily. Hidden in replay mode (recording predates it).
 - [ ] Compare two apartments (P1, post-hackathon)

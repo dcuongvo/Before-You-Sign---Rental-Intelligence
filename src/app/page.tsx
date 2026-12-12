@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { CityRecords, InvestigationEvent, RuleCheck, WebSource } from "@/lib/types";
+import type { CityRecords, InvestigationEvent, RuleCheck, RuleVerification, WebSource } from "@/lib/types";
 
 interface Finding {
   title: string;
@@ -93,6 +93,21 @@ const sectionIcon: Record<string, string> = {
   next_steps: "✅",
 };
 
+// Which live-verified rules each legal check depends on.
+const CHECK_RULES: Record<string, string[]> = {
+  "deposit-cap": ["deposit-cap"],
+  "fee-cap": ["fee-cap"],
+  "pet-cap": ["pet-cap"],
+  "late-fee": ["late-fee"],
+  "rent-increase": ["rent-notice", "rent-cap"],
+  "flood-2027": ["flood-2027"],
+};
+const verifyChip: Record<RuleVerification["status"], { text: string; cls: string }> = {
+  matches: { text: "✓ Matches source", cls: "bg-emerald-100 text-emerald-800" },
+  changed: { text: "⚠ Change detected", cls: "bg-red-100 text-red-800" },
+  unverified: { text: "? Could not verify", cls: "bg-amber-100 text-amber-800" },
+};
+
 function host(url: string) {
   try {
     return new URL(url).hostname.replace(/^www\./, "");
@@ -113,6 +128,7 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<Form | null>(null);
   const [replaying, setReplaying] = useState(false);
+  const [verification, setVerification] = useState<RuleVerification[] | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
 
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -147,6 +163,9 @@ export default function Home() {
         break;
       case "brief":
         setBrief({ content: ev.content, sources: ev.sources });
+        break;
+      case "verification":
+        setVerification(ev.items);
         break;
       case "error":
         setError(ev.message);
@@ -188,6 +207,7 @@ export default function Home() {
     setSources([]);
     setReport(null);
     setBrief(null);
+    setVerification(null);
     setError(null);
     setReplaying(false);
     setSubmitted(form);
@@ -452,6 +472,59 @@ export default function Home() {
                 </div>
               )}
 
+              {/* Regulatory verification (legal freshness check) */}
+              {checks && !replaying && (
+                <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-lg font-semibold">Regulatory verification</h3>
+                    <span className="text-xs text-slate-500">Tavily retrieves today&apos;s official text · Claude compares it to our rules</span>
+                  </div>
+                  {!verification ? (
+                    <div className="mt-3 flex items-center gap-2 text-sm text-slate-500">
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-900" />
+                      Checking our encoded rules against seattle.gov, WA Commerce and the RCW…
+                    </div>
+                  ) : (
+                    <table className="mt-3 w-full text-left text-sm">
+                      <thead className="text-xs uppercase text-slate-500">
+                        <tr>
+                          <th className="py-2 pr-3">Rule</th>
+                          <th className="py-2 pr-3">Status</th>
+                          <th className="py-2">Official source</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {verification.map((v) => (
+                          <tr key={v.ruleId} className="border-t border-slate-100 align-top">
+                            <td className="py-2 pr-3 font-medium">{v.rule}</td>
+                            <td className="py-2 pr-3">
+                              <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${verifyChip[v.status].cls}`}>
+                                {verifyChip[v.status].text}
+                              </span>
+                            </td>
+                            <td className="py-2 text-xs text-slate-600">
+                              {v.status === "unverified" ? (
+                                <span>Current regulation could not be verified. {v.note}</span>
+                              ) : (
+                                <>
+                                  {v.officialText && <span>“{v.officialText}” </span>}
+                                  {v.status === "changed" && v.note && <span className="font-semibold text-red-700">{v.note} </span>}
+                                  {v.sourceUrl && (
+                                    <a href={v.sourceUrl} target="_blank" rel="noreferrer" className="underline">
+                                      {host(v.sourceUrl)}
+                                    </a>
+                                  )}
+                                </>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </section>
+              )}
+
               {/* Legal checks */}
               {checks && (
                 <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -469,6 +542,24 @@ export default function Home() {
                           <a href={c.sourceUrl} target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs underline">
                             Source: {c.sourceTitle}
                           </a>
+                          {verification && CHECK_RULES[c.id] && (() => {
+                            const vs = verification.filter((v) => CHECK_RULES[c.id].includes(v.ruleId));
+                            const ok = vs.length > 0 && vs.every((v) => v.status === "matches");
+                            const changed = vs.some((v) => v.status === "changed");
+                            return (
+                              <span
+                                className={`ml-2 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                                  ok ? "bg-white/80 text-emerald-700" : changed ? "bg-white/80 text-red-700" : "bg-white/80 text-amber-700"
+                                }`}
+                              >
+                                {ok
+                                  ? "✓ Rule verified against today's official source"
+                                  : changed
+                                    ? "⚠ Rule may have changed: needs verification"
+                                    : "? Rule not confirmed today: needs verification"}
+                              </span>
+                            );
+                          })()}
                         </div>
                       </div>
                     ))}

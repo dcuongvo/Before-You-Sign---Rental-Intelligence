@@ -16,6 +16,7 @@
 |---|---|---|
 | 0:00 | Click **Demo: Capitol Hill**, then **Investigate before I sign** | "A real registered building on Capitol Hill. Rent $1,950, deposit $2,500, $200 in fees, a $600 pet deposit, a $50 late fee, lease starting January 1." |
 | ~0:01 | Point at **Lease terms vs. Seattle law** | "Before any AI runs, our rule engine checks the lease against seattle.gov rules. Deposit plus fees is **$750 over** Seattle's one-month cap. The pet deposit and the late fee are over their limits too. And because the lease starts in 2027, a **new state law that takes effect January 1** requires a flood disclosure. Every line links to the official source." |
+| ~0:03 | Point at **Regulatory verification** | "And we don't just hardcode the law or trust an AI to interpret it. Right now **Tavily is pulling today's official text** from seattle.gov, WA Commerce and the RCW, and **Claude is checking our encoded rules against it**. Each rule gets *Matches source*, *Change detected* or *Could not verify*. If a rule can't be confirmed, we flag it instead of claiming the lease is compliant." |
 | ~0:05 | Point at **City of Seattle records** | "Live from Seattle's open data: registered, 23 units, and **11 city complaint records**, one still under investigation." |
 | ~0:10 | Point at the **Investigation log** | "Now Claude takes over, with Tavily Search, Extract and Research as tools. Watch it work out who manages the building, **Bellwether Housing**, and search by that name *plus the address*. We told it a name is not an identity, so it won't mix this Annapolis up with another one. Tavily Research is writing a neighborhood risk brief in parallel." |
 | ~0:35 | (Filler while Claude writes) Scroll the cost tiles | "$5,250 due at move-in. **$863 over the legal limit.**" |
@@ -25,6 +26,9 @@
 | ~1:45 | Closing line | ↓ |
 
 If the report is slow (>60 s), keep talking over the cost tiles and the investigation log. Never wait in silence.
+
+## The trust architecture (say this, it's the differentiator)
+> "We don't just hardcode rental laws, and we don't blindly trust an AI to interpret them. **Tavily** retrieves the current regulations from official sources, **Claude** checks them against our rules and flags any change, and **deterministic code** does the exact math. Anything not confirmed today is marked 'needs verification'."
 
 ## How Claude and Tavily work together (Q&A answer)
 - **Code** does the legal math, so dollar figures are exact and every one is cited to seattle.gov or the state law (RCW).
