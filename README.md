@@ -6,6 +6,8 @@ Built at the Seattle Claude Community × Tavily Build Day (Dec 12, 2026). Track:
 
 Zillow helps you *find* an apartment. Before You Sign *investigates the decision*.
 
+**Demo video (2:04, recorded from a real live run):** [`docs/demo/before-you-sign-demo.webm`](docs/demo/before-you-sign-demo.webm)
+
 ## What it does
 Enter an address and the lease terms. In about a minute you get:
 
